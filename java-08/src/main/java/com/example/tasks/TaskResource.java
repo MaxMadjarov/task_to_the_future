@@ -11,6 +11,7 @@ import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
 import javax.ws.rs.GET;
 import javax.ws.rs.NotFoundException;
+import javax.ws.rs.PATCH;
 import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
@@ -29,7 +30,8 @@ import javax.ws.rs.core.UriInfo;
  * GET    /api/tasks/overdue    open tasks past their due date
  * GET    /api/tasks/{id}       one task, 404 if missing
  * POST   /api/tasks            create, 201 + Location header
- * PUT    /api/tasks/{id}       update, 404 if missing
+ * PUT    /api/tasks/{id}       replace all fields, 404 if missing
+ * PATCH  /api/tasks/{id}       change only the given fields, 404 if missing
  * DELETE /api/tasks/{id}       delete, 204, or 404 if missing
  */
 @Path("tasks")
@@ -73,6 +75,14 @@ public class TaskResource {
     @Path("{id}")
     public Task update(@PathParam("id") long id, @Valid Task task) {
         return repository.update(id, task)
+                .orElseThrow(() -> notFound(id));
+    }
+
+    /** @PATCH is new in JAX-RS 2.1 (Java EE 8). */
+    @PATCH
+    @Path("{id}")
+    public Task patch(@PathParam("id") long id, @Valid TaskPatch patch) {
+        return repository.patch(id, patch)
                 .orElseThrow(() -> notFound(id));
     }
 

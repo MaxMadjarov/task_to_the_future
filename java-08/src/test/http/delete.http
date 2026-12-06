@@ -1,0 +1,36 @@
+### Setup: create a task to delete
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Delete me"
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### DELETE -> 204 No Content
+DELETE {{baseUrl}}/tasks/{{taskId}}
+
+> {%
+    client.test("204 No Content", function () {
+        client.assert(response.status === 204, "Status " + response.status);
+    });
+%}
+
+### GET after DELETE -> 404
+GET {{baseUrl}}/tasks/{{taskId}}
+
+> {%
+    client.test("404 Not Found", function () {
+        client.assert(response.status === 404, "Status " + response.status);
+    });
+%}
+
+### DELETE again -> 404
+DELETE {{baseUrl}}/tasks/{{taskId}}
+
+> {%
+    client.test("404 Not Found", function () {
+        client.assert(response.status === 404, "Status " + response.status);
+    });
+%}

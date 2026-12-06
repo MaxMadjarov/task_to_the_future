@@ -76,8 +76,23 @@ class TaskRepositoryTest {
     }
 
     @Test
+    void patchChangesOnlyGivenFields() {
+        Task original = repository.create(new Task("Title", "Description", TODAY));
+        TaskPatch patch = new TaskPatch();
+        patch.setDone(true);
+
+        Task patched = repository.patch(original.getId(), patch).get();
+
+        assertTrue(patched.isDone());
+        assertEquals("Title", patched.getTitle());
+        assertEquals("Description", patched.getDescription());
+        assertEquals(TODAY, patched.getDueDate());
+    }
+
+    @Test
     void updateAndDeleteOfMissingTask() {
         assertFalse(repository.update(99, new Task("x", null, null)).isPresent());
+        assertFalse(repository.patch(99, new TaskPatch()).isPresent());
         assertFalse(repository.delete(99));
     }
 }

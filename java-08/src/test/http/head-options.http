@@ -1,0 +1,25 @@
+# HEAD and OPTIONS are not written in TaskResource.
+# JAX-RS supports them automatically for every resource.
+
+### HEAD: like GET, but only the headers, no body -> 200
+HEAD {{baseUrl}}/tasks
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+    });
+%}
+
+### OPTIONS: which methods does /tasks/{id} allow? See the Allow header -> 200
+OPTIONS {{baseUrl}}/tasks/1
+
+> {%
+    client.test("Allow header lists the methods", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        var allow = response.headers.valueOf("Allow");
+        client.assert(allow !== null, "No Allow header");
+        ["GET", "PUT", "PATCH", "DELETE"].forEach(function (m) {
+            client.assert(allow.indexOf(m) >= 0, m + " missing in " + allow);
+        });
+    });
+%}

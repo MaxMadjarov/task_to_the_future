@@ -1,0 +1,32 @@
+### POST: create a task -> 201 Created with a Location header
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Learn lambdas",
+  "description": "Java 8",
+  "dueDate": "2030-01-31"
+}
+
+> {%
+    client.test("201 Created", function () {
+        client.assert(response.status === 201, "Status " + response.status);
+        client.assert(response.headers.valueOf("Location") !== null, "No Location header");
+        client.assert(response.body.title === "Learn lambdas", "Wrong title");
+        client.assert(response.body.done === false, "New task should not be done");
+    });
+%}
+
+### POST without a title -> 400 Bad Request (Bean Validation)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "description": "No title"
+}
+
+> {%
+    client.test("400 Bad Request", function () {
+        client.assert(response.status === 400, "Status " + response.status);
+    });
+%}

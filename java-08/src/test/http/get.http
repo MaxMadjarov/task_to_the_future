@@ -1,0 +1,70 @@
+### Setup: create a task to read
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Read me",
+  "dueDate": "2000-01-01"
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### GET one task -> 200
+GET {{baseUrl}}/tasks/{{taskId}}
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(response.body.title === "Read me", "Wrong title");
+    });
+%}
+
+### GET all tasks -> 200, a JSON array
+GET {{baseUrl}}/tasks
+
+> {%
+    client.test("200 OK with a list", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(Array.isArray(response.body), "Expected an array");
+    });
+%}
+
+### GET only open tasks -> 200, every task has done = false
+GET {{baseUrl}}/tasks?done=false
+
+> {%
+    client.test("Only open tasks", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(response.body.every(function (t) { return t.done === false; }), "Found a done task");
+    });
+%}
+
+### GET overdue tasks -> 200, contains the task due in 2000
+GET {{baseUrl}}/tasks/overdue
+
+> {%
+    client.test("Overdue list contains the task", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        var id = client.global.get("taskId");
+        client.assert(response.body.some(function (t) { return String(t.id) === String(id); }), "Task not in overdue list");
+    });
+%}
+
+### GET a task that does not exist -> 404
+GET {{baseUrl}}/tasks/999999
+
+> {%
+    client.test("404 Not Found", function () {
+        client.assert(response.status === 404, "Status " + response.status);
+    });
+%}
+
+### GET server info -> 200, shows the Java version
+GET {{baseUrl}}/info
+
+> {%
+    client.test("Java version is shown", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(response.body.javaVersion !== undefined, "No javaVersion");
+    });
+%}

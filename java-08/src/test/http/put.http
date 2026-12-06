@@ -1,0 +1,42 @@
+### Setup: create a task to replace
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Before",
+  "description": "Will be removed by PUT"
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### PUT: replace all fields -> 200. Fields not sent (description) become null.
+PUT {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "title": "After",
+  "done": true
+}
+
+> {%
+    client.test("200 OK, task replaced", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(response.body.title === "After", "Wrong title");
+        client.assert(response.body.done === true, "Should be done");
+        client.assert(response.body.description === undefined || response.body.description === null, "Description should be gone");
+    });
+%}
+
+### PUT on a task that does not exist -> 404
+PUT {{baseUrl}}/tasks/999999
+Content-Type: application/json
+
+{
+  "title": "Nobody"
+}
+
+> {%
+    client.test("404 Not Found", function () {
+        client.assert(response.status === 404, "Status " + response.status);
+    });
+%}

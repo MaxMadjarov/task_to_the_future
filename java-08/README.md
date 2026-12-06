@@ -14,11 +14,12 @@ Java 8 (2014) brought functional style programming to Java. The code uses:
 | Streams | `TaskRepository.findAll`, `TaskRepository.findOverdue` |
 | `Optional` | `TaskRepository.findById` returns `Optional<Task>` instead of `null`; `orElseThrow` in `TaskResource` |
 | `java.time` | `LocalDate dueDate`, `LocalDateTime createdAt`, `Clock` for testable "now" |
+| `Optional` + method reference | `TaskRepository.patch`: `Optional.ofNullable(patch.getTitle()).ifPresent(existing::setTitle)` |
 | `java.util.function` | `Predicate<Task>` in `TaskRepository.findAll` |
 
 Java EE 8 parts:
 
-- JAX-RS 2.1 (`@Path`, `@GET`, `Response`) for the REST endpoints
+- JAX-RS 2.1 (`@Path`, `@GET`, `Response`) for the REST endpoints; `@PATCH` is new in 2.1
 - CDI 2.0 (`@ApplicationScoped`, `@RequestScoped`, `@Inject`)
 - Bean Validation 2.0 (`@NotBlank`, `@Valid`): a task without a title gives 400
 - JSON-B 1.0: converts `Task` to and from JSON, including `java.time` types
@@ -33,12 +34,16 @@ getters and setters (records arrive in Java 16/17), and `Optional` has no
 src/main/java/com/example/tasks/
   TaskApplication.java   activates JAX-RS under /api
   Task.java              the data class
+  TaskPatch.java         body of a PATCH request, all fields optional
   TaskRepository.java    in-memory storage, streams and Optional
   TaskResource.java      REST endpoints for /tasks
   InfoResource.java      GET /info, shows the running Java version
 src/test/java/com/example/tasks/
   TaskRepositoryTest.java  unit tests, no server
   TaskApiIT.java           API tests over HTTP, same file in every version
+src/test/http/
+  http-client.env.json     environments for the IntelliJ HTTP Client (baseUrl)
+  post.http, get.http, put.http, patch.http, delete.http, head-options.http
 ```
 
 ## Run with Docker
@@ -79,6 +84,27 @@ Start the server (for example with Docker, above), then:
 # another host or port:
 ./mvnw verify -Pit -Dapi.url=http://localhost:9090/tasks/api
 ```
+
+## Run the IntelliJ IDEA HTTP requests
+
+`src/test/http/` has one `.http` file per HTTP method. Every request has a small
+response check, so the files work as tests too.
+
+1. Start the server.
+2. Open a `.http` file in IntelliJ IDEA.
+3. Select the `local` environment (from `http-client.env.json`) at the top of the editor.
+4. Click the run icon next to a request, or "Run All" for the whole file.
+
+Without IntelliJ, the same files run with the HTTP Client CLI in Docker:
+
+```sh
+docker run --rm --network host -v "$PWD/src/test/http":/workdir jetbrains/intellij-http-client \
+  --env-file http-client.env.json --env local \
+  post.http get.http put.http patch.http delete.http head-options.http
+```
+
+`--network host` works on Linux. On macOS or Windows, drop `--network host` and use
+`--env docker`, which points to `host.docker.internal`.
 
 ## Versions
 

@@ -1,0 +1,55 @@
+### Setup: create a task to change
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Keep me",
+  "description": "Keep me too"
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### PATCH: change only "done" -> 200. Title and description stay.
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "done": true
+}
+
+> {%
+    client.test("200 OK, only done changed", function () {
+        client.assert(response.status === 200, "Status " + response.status);
+        client.assert(response.body.done === true, "Should be done");
+        client.assert(response.body.title === "Keep me", "Title changed");
+        client.assert(response.body.description === "Keep me too", "Description changed");
+    });
+%}
+
+### PATCH with a blank title -> 400 Bad Request
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "title": "   "
+}
+
+> {%
+    client.test("400 Bad Request", function () {
+        client.assert(response.status === 400, "Status " + response.status);
+    });
+%}
+
+### PATCH on a task that does not exist -> 404
+PATCH {{baseUrl}}/tasks/999999
+Content-Type: application/json
+
+{
+  "done": true
+}
+
+> {%
+    client.test("404 Not Found", function () {
+        client.assert(response.status === 404, "Status " + response.status);
+    });
+%}

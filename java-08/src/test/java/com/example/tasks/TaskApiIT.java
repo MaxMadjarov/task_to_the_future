@@ -109,6 +109,29 @@ class TaskApiIT {
     }
 
     @Test
+    void patchChangesOnlyGivenFields() {
+        long id = createTask("{\"title\":\"Keep me\",\"description\":\"Keep me too\"}");
+
+        given().contentType(ContentType.JSON)
+                .body("{\"done\":true}")
+                .when().patch("/tasks/" + id)
+                .then().statusCode(200)
+                .body("title", equalTo("Keep me"))
+                .body("description", equalTo("Keep me too"))
+                .body("done", equalTo(true));
+    }
+
+    @Test
+    void patchWithBlankTitleIsRejected() {
+        long id = createTask("{\"title\":\"Valid\"}");
+
+        given().contentType(ContentType.JSON)
+                .body("{\"title\":\"  \"}")
+                .when().patch("/tasks/" + id)
+                .then().statusCode(400);
+    }
+
+    @Test
     void deleteTask() {
         long id = createTask("{\"title\":\"Delete me\"}");
 
@@ -122,5 +145,7 @@ class TaskApiIT {
         given().when().get("/tasks/999999").then().statusCode(404);
         given().contentType(ContentType.JSON).body("{\"title\":\"x\"}")
                 .when().put("/tasks/999999").then().statusCode(404);
+        given().contentType(ContentType.JSON).body("{\"done\":true}")
+                .when().patch("/tasks/999999").then().statusCode(404);
     }
 }

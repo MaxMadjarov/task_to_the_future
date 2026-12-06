@@ -76,6 +76,18 @@ public class TaskRepository {
         });
     }
 
+    /** Changes only the fields that are present in the patch. */
+    public Optional<Task> patch(long id, TaskPatch patch) {
+        return findById(id).map(existing -> {
+            // Optional + method reference: "if there is a value, pass it to the setter"
+            Optional.ofNullable(patch.getTitle()).ifPresent(existing::setTitle);
+            Optional.ofNullable(patch.getDescription()).ifPresent(existing::setDescription);
+            Optional.ofNullable(patch.getDone()).ifPresent(existing::setDone);
+            Optional.ofNullable(patch.getDueDate()).ifPresent(existing::setDueDate);
+            return existing;
+        });
+    }
+
     public boolean delete(long id) {
         return tasks.remove(id) != null;
     }

@@ -48,8 +48,10 @@ Base URL: `http://localhost:8080/tasks/api`
 | GET    | `/tasks/overdue`     | Open tasks with a due date before today  |
 | GET    | `/tasks/{id}`        | One task, or 404                         |
 | POST   | `/tasks`             | Create, 201 with `Location` header; 400 without `title` |
-| PUT    | `/tasks/{id}`        | Update, or 404                           |
+| PUT    | `/tasks/{id}`        | Replace all fields, or 404               |
+| PATCH  | `/tasks/{id}`        | Change only the given fields, or 404     |
 | DELETE | `/tasks/{id}`        | Delete, 204, or 404                      |
+| HEAD, OPTIONS | any path      | Provided by JAX-RS automatically         |
 
 A task looks like this:
 
@@ -81,3 +83,5 @@ curl http://localhost:8080/tasks/api/info
 - API tests (`TaskApiIT.java`): start the server, then `./mvnw verify -Pit`.
   The API test file is identical in every folder, so it proves that each
   migration keeps the API working.
+- IntelliJ IDEA HTTP Client files in `src/test/http/`, one per HTTP method.
+  Open a `.http` file, choose the `local` environment and click the run icon.
