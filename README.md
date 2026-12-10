@@ -20,7 +20,7 @@ task_to_the_future/
 ├── scripts/
 │   └── contract-check.sh   checks the HTTP contract of a running module (bash, curl, jq)
 ├── java-08/                Java 8  - baseline
-├── java-11/                Java 11 (planned)
+├── java-11/                Java 11 - String.isBlank(), HttpClient, var, collection factories
 ├── java-17/                Java 17 (planned)
 ├── java-21/                Java 21 (planned)
 ├── java-25/                Java 25 (planned)
@@ -30,7 +30,7 @@ task_to_the_future/
 | Module    | Java | Enterprise API          | Host port | Status      |
 |-----------|------|-------------------------|-----------|-------------|
 | `java-08` | 8    | Java EE 8 (`javax.*`)   | 8008      | implemented |
-| `java-11` | 11   | Java EE 8 (`javax.*`)   | 8011      | planned     |
+| `java-11` | 11   | Java EE 8 (`javax.*`)   | 8011      | implemented |
 | `java-17` | 17   | Java EE 8 (`javax.*`)   | 8017      | planned     |
 | `java-21` | 21   | Java EE 8 (`javax.*`)   | 8021      | planned     |
 | `java-25` | 25   | Java EE 8 (`javax.*`)   | 8025      | planned     |

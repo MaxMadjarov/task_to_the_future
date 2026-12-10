@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<server description="Task to the Future - Java 11">
+
+    <!-- Java EE 8 features: the same three features are used in every module. -->
+    <featureManager>
+        <feature>jaxrs-2.1</feature>
+        <feature>cdi-2.0</feature>
+        <feature>jsonp-1.1</feature>
+    </featureManager>
+
+    <httpEndpoint id="defaultHttpEndpoint" host="*" httpPort="9080" httpsPort="-1"/>
+
+    <!-- Root context: @ApplicationPath("/api") + @Path("/tasks") = /api/tasks -->
+    <webApplication location="tasks.war" contextRoot="/"/>
+
+</server>
