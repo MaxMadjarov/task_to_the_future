@@ -1,0 +1,134 @@
+# Task lifecycle: create, read, patch, replace, list, delete.
+# Runs against any module: select the environment (java-08, java-11, ...) in IntelliJ IDEA.
+# Does not require an empty store; it only checks the task it creates and deletes it at the end.
+
+### Create a task
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"Compare Java records","dueDate":"2027-01-15"}
+
+> {%
+    client.test("201 Created with Location header", function () {
+        client.assert(response.status === 201, "Expected 201, got " + response.status);
+        const location = response.headers.valueOf("Location");
+        client.assert(location && location.endsWith("/api/tasks/" + response.body.id), "Location must end with the id");
+    });
+    client.test("Representation contains submitted fields and defaults", function () {
+        const task = response.body;
+        client.assert(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(task.id), "id must be a UUID");
+        client.assert(task.title === "Compare Java records", "title");
+        client.assert(task.description === "", "description defaults to empty string");
+        client.assert(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(task.createdAt), "createdAt format");
+        client.assert(task.dueDate === "2027-01-15", "dueDate");
+        client.assert(task.done === false, "done defaults to false");
+        client.assert(Object.keys(task).length === 6, "exactly six fields");
+    });
+    client.global.set("taskId", response.body.id);
+    client.global.set("taskCreatedAt", response.body.createdAt);
+    client.global.set("taskLocation", response.headers.valueOf("Location"));
+%}
+
+### Read the task via its Location
+GET {{taskLocation}}
+
+> {%
+    client.test("200 with the same id and createdAt", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.id === client.global.get("taskId"), "id");
+        client.assert(response.body.createdAt === client.global.get("taskCreatedAt"), "createdAt");
+    });
+%}
+
+### Mark the task as done
+PATCH {{taskLocation}}
+Content-Type: application/json
+
+{"done":true}
+
+> {%
+    client.test("Only done changed", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.done === true, "done");
+        client.assert(response.body.title === "Compare Java records", "title unchanged");
+        client.assert(response.body.dueDate === "2027-01-15", "dueDate unchanged");
+    });
+%}
+
+### Clear the due date
+PATCH {{taskLocation}}
+Content-Type: application/json
+
+{"dueDate":null}
+
+> {%
+    client.test("dueDate cleared, done kept", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.dueDate === null, "dueDate must be null");
+        client.assert(response.body.done === true, "done unchanged");
+    });
+%}
+
+### Replace all writable fields
+PUT {{taskLocation}}
+Content-Type: application/json
+
+{"title":"Replaced","description":"All four fields","dueDate":"2027-02-01","done":false}
+
+> {%
+    client.test("All writable fields replaced, id and createdAt kept", function () {
+        const task = response.body;
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(task.title === "Replaced", "title");
+        client.assert(task.description === "All four fields", "description");
+        client.assert(task.dueDate === "2027-02-01", "dueDate");
+        client.assert(task.done === false, "done");
+        client.assert(task.id === client.global.get("taskId"), "id");
+        client.assert(task.createdAt === client.global.get("taskCreatedAt"), "createdAt");
+    });
+%}
+
+### List all tasks
+GET {{baseUrl}}/api/tasks
+
+> {%
+    client.test("List contains the task and is ordered by createdAt, then id", function () {
+        const tasks = response.body;
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Array.isArray(tasks), "body must be an array");
+        client.assert(tasks.some(t => t.id === client.global.get("taskId")), "task missing in list");
+        for (let i = 1; i < tasks.length; i++) {
+            const a = tasks[i - 1], b = tasks[i];
+            const ordered = a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id);
+            client.assert(ordered, "wrong order at index " + i);
+        }
+    });
+%}
+
+### Delete the task
+DELETE {{taskLocation}}
+
+> {%
+    client.test("204 No Content", function () {
+        client.assert(response.status === 204, "Expected 204, got " + response.status);
+    });
+%}
+
+### Deleted task is gone
+GET {{taskLocation}}
+
+> {%
+    client.test("404 with error body", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Deleting again returns 404
+DELETE {{taskLocation}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+    });
+%}

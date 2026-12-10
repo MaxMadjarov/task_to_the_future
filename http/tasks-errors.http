@@ -1,0 +1,310 @@
+# Error cases: every invalid request returns 400 (or 404 for unknown IDs) with {"error": "..."}
+# and leaves existing tasks unchanged.
+# Runs against any module: select the environment (java-08, java-11, ...) in IntelliJ IDEA.
+
+### Setup: create a task to run failed edits against
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"Error case target","description":"unchanged","dueDate":"2027-01-15"}
+
+> {%
+    client.assert(response.status === 201, "Setup failed: " + response.status);
+    client.global.set("errorTaskLocation", response.headers.valueOf("Location"));
+    client.global.set("errorTaskJson", JSON.stringify(response.body));
+%}
+
+### Whitespace-only title
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":" \t "}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Missing title
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"description":"no title"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### String instead of boolean for done
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","done":"true"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Invalid due date 15.01.2027
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","dueDate":"15.01.2027"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Invalid due date +10000-01-01
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","dueDate":"+10000-01-01"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Invalid due date -0001-01-01
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","dueDate":"-0001-01-01"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Invalid due date 2027-02-29
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","dueDate":"2027-02-29"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Unknown field
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","priority":1}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Client-supplied id
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","id":"11043171-e938-45ec-8d35-f4ab1bd99530"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Client-supplied createdAt
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"T","createdAt":"2026-12-10T10:00:00.000Z"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Malformed JSON
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### JSON array instead of object
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+[]
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### PUT without dueDate key
+PUT {{errorTaskLocation}}
+Content-Type: application/json
+
+{"title":"T","description":"","done":false}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Empty PATCH
+PATCH {{errorTaskLocation}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### PATCH with one valid and one invalid field
+PATCH {{errorTaskLocation}}
+Content-Type: application/json
+
+{"title":"Changed","done":"true"}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Two JSON objects in one body
+PATCH {{errorTaskLocation}}
+Content-Type: application/json
+
+{"done":true}{}
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Failed edits left the task unchanged
+GET {{errorTaskLocation}}
+
+> {%
+    client.test("Task unchanged", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(JSON.stringify(response.body) === client.global.get("errorTaskJson"),
+            "Task changed: " + JSON.stringify(response.body));
+    });
+%}
+
+### Leap day is a valid due date
+PATCH {{errorTaskLocation}}
+Content-Type: application/json
+
+{"dueDate":"2028-02-29"}
+
+> {%
+    client.test("200 with leap day", function () {
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(response.body.dueDate === "2028-02-29", "dueDate");
+    });
+%}
+
+### Malformed UUID
+GET {{baseUrl}}/api/tasks/not-a-uuid
+
+> {%
+    client.test("400 with error", function () {
+        client.assert(response.status === 400, "Expected 400, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Unknown UUID - GET
+GET {{baseUrl}}/api/tasks/00000000-0000-0000-0000-000000000000
+
+> {%
+    client.test("404 with error", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Unknown UUID - PUT
+PUT {{baseUrl}}/api/tasks/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+
+{"title":"T","description":"","dueDate":null,"done":false}
+
+> {%
+    client.test("404 with error", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Unknown UUID - PATCH
+PATCH {{baseUrl}}/api/tasks/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+
+{"done":true}
+
+> {%
+    client.test("404 with error", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Unknown UUID - DELETE
+DELETE {{baseUrl}}/api/tasks/00000000-0000-0000-0000-000000000000
+
+> {%
+    client.test("404 with error", function () {
+        client.assert(response.status === 404, "Expected 404, got " + response.status);
+        client.assert(typeof response.body.error === "string", "error message");
+    });
+%}
+
+### Cleanup: delete the setup task
+DELETE {{errorTaskLocation}}
+
+> {%
+    client.assert(response.status === 204, "Cleanup failed: " + response.status);
+%}

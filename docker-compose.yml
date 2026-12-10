@@ -1,0 +1,10 @@
+# Task to the Future - one service per Java LTS module.
+# Start one or more modules, e.g.:  docker compose up --build java-08
+# Further modules (java-11 ... java-25, jakarta-migration) are added as they are implemented.
+
+services:
+  java-08:
+    build: ./java-08
+    image: task-to-the-future/java-08
+    ports:
+      - "8008:9080"

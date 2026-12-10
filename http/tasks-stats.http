@@ -1,0 +1,97 @@
+# Statistics: total, open, done, overdue.
+# Works on a non-empty store: compares the counts before and after creating three tasks.
+# Runs against any module: select the environment (java-08, java-11, ...) in IntelliJ IDEA.
+
+### Statistics before
+GET {{baseUrl}}/api/tasks/stats
+
+> {%
+    client.test("200 with four integer counts", function () {
+        const s = response.body;
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(Object.keys(s).length === 4, "exactly four fields");
+        ["total", "open", "done", "overdue"].forEach(k =>
+            client.assert(Number.isInteger(s[k]) && s[k] >= 0, k + " must be a non-negative integer"));
+        client.assert(s.total === s.open + s.done, "total = open + done");
+    });
+    client.global.set("statsBefore", JSON.stringify(response.body));
+%}
+
+### Open task, overdue (due date in the past)
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"Overdue open task","dueDate":"2000-01-01"}
+
+> {%
+    client.assert(response.status === 201, "Expected 201, got " + response.status);
+    client.global.set("statsTask1", response.headers.valueOf("Location"));
+%}
+
+### Open task, not overdue (no due date)
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"Open task without due date"}
+
+> {%
+    client.assert(response.status === 201, "Expected 201, got " + response.status);
+    client.global.set("statsTask2", response.headers.valueOf("Location"));
+%}
+
+### Done task with past due date (not overdue)
+POST {{baseUrl}}/api/tasks
+Content-Type: application/json
+
+{"title":"Done task","dueDate":"2000-01-01","done":true}
+
+> {%
+    client.assert(response.status === 201, "Expected 201, got " + response.status);
+    client.global.set("statsTask3", response.headers.valueOf("Location"));
+%}
+
+### Statistics after
+GET {{baseUrl}}/api/tasks/stats
+
+> {%
+    client.test("Counts changed by +3 total, +2 open, +1 done, +1 overdue", function () {
+        const before = JSON.parse(client.global.get("statsBefore"));
+        const after = response.body;
+        client.assert(response.status === 200, "Expected 200, got " + response.status);
+        client.assert(after.total === before.total + 3, "total");
+        client.assert(after.open === before.open + 2, "open");
+        client.assert(after.done === before.done + 1, "done");
+        client.assert(after.overdue === before.overdue + 1, "overdue");
+    });
+%}
+
+### Cleanup 1
+DELETE {{statsTask1}}
+
+> {%
+    client.assert(response.status === 204, "Cleanup failed: " + response.status);
+%}
+
+### Cleanup 2
+DELETE {{statsTask2}}
+
+> {%
+    client.assert(response.status === 204, "Cleanup failed: " + response.status);
+%}
+
+### Cleanup 3
+DELETE {{statsTask3}}
+
+> {%
+    client.assert(response.status === 204, "Cleanup failed: " + response.status);
+%}
+
+### Statistics restored
+GET {{baseUrl}}/api/tasks/stats
+
+> {%
+    client.test("Counts back to the values before", function () {
+        client.assert(JSON.stringify(response.body) === client.global.get("statsBefore"),
+            "Expected " + client.global.get("statsBefore") + ", got " + JSON.stringify(response.body));
+    });
+%}
